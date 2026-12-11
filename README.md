@@ -1,4 +1,4 @@
-# ☕  SOLED
+# ☕ SOLED
 
 ## Proyecto Final — Bases de Datos IV
 
@@ -50,6 +50,43 @@ Base de datos: `cafeteria_soled_db`.
 | `pedidos` | Órdenes de compra y resurtido con detalle histórico | 15 |
 | **Total** | | **48** |
 
+### Estructura de las Colecciones (Esquema de Documentos)
+
+#### Colección `productos`
+| Campo | Tipo de dato | Descripción |
+|---|---|---|
+| `_id` | `ObjectId` | Identificador único generado por MongoDB |
+| `codigo` | `String` | Clave interna única del insumo (`INS-001` a `INS-018`) |
+| `nombre` | `String` | Nombre comercial del insumo |
+| `categoria` | `String` | Categoría (`Granos y Cafe`, `Lacteos y Refrigerados`, `Jarabes y Endulzantes`, `Reposteria y Secos`, `Desechables y Empaque`) |
+| `presentacion` | `String` | Unidad o empaque de compra (`Bolsa 1 kg`, `Caja 1 L`, etc.) |
+| `precio` | `Double` | Costo unitario de compra |
+| `stock` | `Integer` | Existencia física actual en alacena |
+| `stockMinimo` | `Integer` | Punto de reorden para disparar alerta de compra |
+| `fechaCaducidad` | `LocalDate` | Fecha de vencimiento para control de mermas |
+| `disponible` | `Boolean` | Estado activo del insumo en catálogo |
+| `ingredientes` | `Array<String>` | Etiquetas de ubicación física en anaquel y notas operativas |
+
+#### Colección `clientes` (Proveedores)
+| Campo | Tipo de dato | Descripción |
+|---|---|---|
+| `_id` | `ObjectId` | Identificador único del proveedor |
+| `nombre` | `String` | Razón social o nombre del proveedor |
+| `correo` | `String` | Correo electrónico único de contacto |
+| `telefono` | `String` | Teléfono comercial |
+| `puntosAcumulados` | `Integer` | Historial de entregas o puntaje comercial |
+| `fechaRegistro` | `LocalDate` | Fecha de alta en el directorio |
+
+#### Colección `pedidos` y Subdocumento Embebido `DetallePedido`
+| Campo | Tipo de dato | Descripción |
+|---|---|---|
+| `_id` | `ObjectId` | Identificador único de la orden de compra |
+| `clienteId` | `String` | Referencia al `_id` del proveedor en `clientes` |
+| `fecha` | `LocalDateTime` | Fecha y hora de emisión de la orden |
+| `estado` | `String` | Estado actual (`PENDIENTE`, `RECIBIDO`, `CANCELADO`) |
+| `total` | `Double` | Monto total de la orden de resurtido |
+| `detalles` | `Array<DetallePedido>` | Arreglo de subdocumentos embebidos (`productoId`, `nombreProducto`, `cantidad`, `precioUnitario`, `subtotal`) |
+
 ### Referencias y documentos embebidos
 
 - `pedidos.clienteId` referencia el identificador del proveedor en `clientes`.
@@ -64,7 +101,7 @@ Base de datos: `cafeteria_soled_db`.
 | `productos` | `categoria_1_disponible_1` | `categoria`, `disponible` |
 | `clientes` | `correo_1` | `correo` (único) |
 
-## Consultas personalizadas (`@Query`)
+## Consultas personalizadas (`@Query`) en Spring Data
 
 Los repositorios implementan consultas nativas en formato JSON de MongoDB conectadas a la interfaz:
 
@@ -75,6 +112,45 @@ Los repositorios implementan consultas nativas en formato JSON de MongoDB conect
 ## Reportes estadísticos (`Aggregation Pipeline`)
 
 `PedidoRepository` ejecuta un pipeline nativo de MongoDB (`$unwind` sobre `$detalles`, `$group` por categoría y `$sort` descendente) para calcular el total de unidades resurtidas y la inversión acumulada por categoría.
+
+## Consultas de Verificación en MongoDB (`mongosh`)
+
+Para inspeccionar directamente los datos creados, los índices y los resultados en el contenedor Docker (`docker exec -it mongodb mongosh`):
+
+```javascript
+// 1. Seleccionar la base de datos y verificar conteo por colección
+use cafeteria_soled_db
+db.productos.countDocuments() // 18 registros
+db.clientes.countDocuments()  // 15 registros
+db.pedidos.countDocuments()   // 15 registros
+
+// 2. Verificar índices únicos y compuestos creados
+db.productos.getIndexes()
+db.clientes.getIndexes()
+
+// 3. Consultar insumos disponibles de una categoría específica
+db.productos.find({ categoria: "Lacteos y Refrigerados", disponible: true }).pretty()
+
+// 4. Buscar insumos por ubicación física dentro del arreglo de etiquetas
+db.productos.find({ ingredientes: { $regex: "Refrigerador", $options: "i" } }).pretty()
+
+// 5. Consultar insumos con stock bajo (existencia menor o igual al stock mínimo)
+db.productos.find({ $expr: { $lte: ["$stock", "$stockMinimo"] } }).pretty()
+
+// 6. Consultar órdenes de compra recibidas con subdocumentos embebidos y monto >= $500
+db.pedidos.find({ estado: "RECIBIDO", total: { $gte: 500 } }).pretty()
+
+// 7. Ejecutar el Aggregation Pipeline de inversión por insumo/categoría
+db.pedidos.aggregate([
+  { $unwind: "$detalles" },
+  { $group: {
+      _id: "$detalles.nombreProducto",
+      totalUnidades: { $sum: "$detalles.cantidad" },
+      inversionTotal: { $sum: "$detalles.subtotal" }
+  }},
+  { $sort: { inversionTotal: -1 } }
+])
+```
 
 ## Instalación y ejecución
 
