@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{fragments/base :: layout('Inicio', ~{::section})}">
+<body>
+<section>
+
+    <!-- Banner Hero Editorial con Carrusel Calido -->
+    <div class="card-soled p-4 p-md-5 mb-4 position-relative"
+         style="background: linear-gradient(135deg, #F6E3CE 0%, #FBF1E4 52%, #FFFDF9 100%); border: 1px solid #DEC8B0;">
+        <div class="row align-items-center g-4 g-lg-5">
+            <div class="col-lg-6">
+                <div class="d-inline-flex align-items-center gap-2 rounded-pill px-3 py-2 mb-3"
+                     style="background-color: #FFFDF9; border: 1px solid #E2CBB2; color: var(--caramel); font-weight: 700; font-size: 0.85rem; box-shadow: 0 4px 12px rgba(42,25,17,0.06);">
+                    <span class="rounded-circle d-inline-block" style="width: 8px; height: 8px; background-color: var(--caramel);"></span>
+                    Alacena Inteligente &middot; Cafeteria Soled
+                </div>
+
+                <h1 class="display-4 fw-bold mb-3" style="color: var(--espresso); line-height: 1.08;">
+                    Tu alacena siempre <span style="color: var(--caramel); font-style: italic;">ordenada</span> y lista para servir.
+                </h1>
+
+                <p class="mb-4" style="color: var(--text-muted-warm); font-size: 1.03rem; line-height: 1.65;">
+                    Controla en tiempo real tus granos, lacteos, jarabes y reposteria. Anticipa compras antes de quedarte sin stock y evita mermas por caducidad.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <a th:href="@{/productos}" class="btn btn-espresso px-4 py-2 d-inline-flex align-items-center gap-2 shadow-sm">
+                        <i class="fas fa-boxes-stacked"></i>
+                        <span>Explorar Alacena</span>
+                    </a>
+                    <a th:href="@{/pedidos}" class="btn btn-caramel px-4 py-2 d-inline-flex align-items-center gap-2 shadow-sm">
+                        <i class="fas fa-cart-plus"></i>
+                        <span>Registrar Compra</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Carrusel Calido con Dos Notificaciones en Vivo -->
+            <div class="col-lg-6">
+                <div class="position-relative mx-auto pt-3 pb-3" style="max-width: 470px;">
+                    <div id="heroAlacenaCarousel" class="carousel slide carousel-fade shadow-lg"
+                         data-bs-ride="carousel" data-bs-interval="3400"
+                         style="border-radius: 26px; overflow: hidden; border: 6px solid #FFFDF9;">
+                        <div class="carousel-inner">
+                            <div class="carousel-item active">
+                                <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=85"
+                                     class="d-block w-100" alt="Cafe de especialidad Soled"
+                                     style="height: 310px; object-fit: cover;">
+                            </div>
+                            <div class="carousel-item">
+                                <img src="https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=800&q=85"
+                                     class="d-block w-100" alt="Arte latte y espresso caliente"
+                                     style="height: 310px; object-fit: cover;">
+                            </div>
+                            <div class="carousel-item">
+                                <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=85"
+                                     class="d-block w-100" alt="Insumos de reposteria y panaderia"
+                                     style="height: 310px; object-fit: cover;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notificacion Superior: Proximos a Caducar -->
+                    <a th:href="@{/productos(alerta='caducar')}" class="text-decoration-none">
+                        <div class="animate-float position-absolute top-0 start-0 ms-3 px-3 py-2 rounded-pill shadow"
+                             style="z-index: 10; background: #FFFDF9; border: 1px solid #E5C4C4;">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rounded-circle d-flex align-items-center justify-content-center"
+                                      style="width: 26px; height: 26px; background: var(--rose-bg); color: var(--rose-text);">
+                                    <i class="fas fa-hourglass-half small"></i>
+                                </span>
+                                <span class="fw-bold small" style="color: var(--rose-text);"
+                                      th:text="${totalPorCaducar} + ' proximos a caducar'">0 proximos a caducar</span>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Notificacion Inferior: Insumos por Surtir -->
+                    <a th:href="@{/productos(alerta='bajo')}" class="text-decoration-none">
+                        <div class="position-absolute bottom-0 end-0 me-3 px-3 py-2 rounded-pill shadow"
+                             style="z-index: 10; background: var(--espresso); color: #FFFDF9;">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fas fa-bell" style="color: #F4B98A;"></i>
+                                <span class="small fw-semibold" th:text="${totalStockBajo} + ' insumos por surtir'">0 insumos por surtir</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjetas de Indicadores Rapidos -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <a th:href="@{/productos}" class="text-decoration-none">
+                <div class="card-soled card-soled-hover p-4 h-100 d-flex align-items-center justify-content-between"
+                     style="background: linear-gradient(180deg, #FFFDF9 0%, #FAF0E4 100%);">
+                    <div>
+                        <span class="text-uppercase small fw-bold" style="color: var(--text-muted-warm); letter-spacing: 0.05em;">
+                            Insumos en Alacena
+                        </span>
+                        <h2 class="fw-bold mb-0 mt-1 display-6" style="color: var(--espresso);" th:text="${totalInsumos}">0</h2>
+                        <small style="color: var(--text-muted-warm);">Ver inventario completo</small>
+                    </div>
+                    <div class="rounded-circle d-flex align-items-center justify-content-center"
+                         style="width: 56px; height: 56px; background: var(--caramel-light); color: var(--caramel);">
+                        <i class="fas fa-mug-saucer fs-4"></i>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-4">
+            <a th:href="@{/productos(alerta='bajo')}" class="text-decoration-none">
+                <div class="card-soled card-soled-hover p-4 h-100 d-flex align-items-center justify-content-between"
+                     style="background: linear-gradient(180deg, #FFFDF9 0%, #FDF3E4 100%);">
+                    <div>
+                        <span class="text-uppercase small fw-bold" style="color: var(--amber-text); letter-spacing: 0.05em;">
+                            Faltan por Comprar
+                        </span>
+                        <h2 class="fw-bold mb-0 mt-1 display-6" style="color: var(--amber-text);" th:text="${totalStockBajo}">0</h2>
+                        <small style="color: var(--text-muted-warm);">Insumos con stock bajo</small>
+                    </div>
+                    <div class="rounded-circle d-flex align-items-center justify-content-center"
+                         style="width: 56px; height: 56px; background: var(--amber-bg); color: var(--amber-text);">
+                        <i class="fas fa-basket-shopping fs-4"></i>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-4">
+            <a th:href="@{/productos(alerta='caducar')}" class="text-decoration-none">
+                <div class="card-soled card-soled-hover p-4 h-100 d-flex align-items-center justify-content-between"
+                     style="background: linear-gradient(180deg, #FFFDF9 0%, #FDEEEE 100%);">
+                    <div>
+                        <span class="text-uppercase small fw-bold" style="color: var(--rose-text); letter-spacing: 0.05em;">
+                            Proximos a Caducar
+                        </span>
+                        <h2 class="fw-bold mb-0 mt-1 display-6" style="color: var(--rose-text);" th:text="${totalPorCaducar}">0</h2>
+                        <small style="color: var(--text-muted-warm);">Revisar en los proximos 7 dias</small>
+                    </div>
+                    <div class="rounded-circle d-flex align-items-center justify-content-center"
+                         style="width: 56px; height: 56px; background: var(--rose-bg); color: var(--rose-text);">
+                        <i class="fas fa-hourglass-half fs-4"></i>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Lista Inteligente: Que requiere atencion hoy -->
+    <div class="card-soled overflow-hidden">
+        <div class="p-4 d-flex flex-wrap justify-content-between align-items-center gap-2"
+             style="border-bottom: 1px solid var(--sand-border); background-color: #FAF1E6;">
+            <div>
+                <h4 class="brand-serif fw-bold fs-3 mb-1">Atencion Prioritaria en Alacena</h4>
+                <p class="mb-0 small" style="color: var(--text-muted-warm);">
+                    Insumos que necesitas resurtir pronto o utilizar antes de su fecha de vencimiento.
+                </p>
+            </div>
+            <a th:href="@{/pedidos}" class="btn btn-caramel btn-sm px-3 py-2">
+                <i class="fas fa-plus me-1"></i>Crear Orden de Compra
+            </a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-soled mb-0">
+                <thead>
+                <tr>
+                    <th>Codigo</th>
+                    <th>Insumo</th>
+                    <th>Categoria</th>
+                    <th>Existencia</th>
+                    <th>Caducidad</th>
+                    <th>Aviso</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${listaCompras}">
+                    <td><span class="fw-bold" style="color: var(--caramel);" th:text="${item.sku}"></span></td>
+                    <td>
+                        <div class="fw-bold" th:text="${item.nombre}"></div>
+                        <small style="color: var(--text-muted-warm);" th:text="${item.unidad}"></small>
+                    </td>
+                    <td th:text="${item.categoria}"></td>
+                    <td>
+                        <span class="fw-bold" th:text="${item.stock}"></span>
+                        <small style="color: var(--text-muted-warm);" th:text="' / min. ' + ${item.stockMinimo}"></small>
+                    </td>
+                    <td th:text="${item.fechaCaducidad != null ? #temporals.format(item.fechaCaducidad, 'dd/MM/yyyy') : 'Sin fecha'}"></td>
+                    <td>
+                        <span th:if="${item.caducado}" class="badge-urgente">Caducado</span>
+                        <span th:if="${!item.caducado and item.proximoACaducar}" class="badge-urgente">Caduca pronto</span>
+                        <span th:if="${item.stockBajo}" class="badge-alerta ms-1">Por comprar</span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(listaCompras)}">
+                    <td colspan="6" class="text-center py-5" style="color: var(--text-muted-warm);">
+                        <i class="fas fa-check-circle fa-2x mb-2" style="color: var(--sage-text);"></i>
+                        <div class="fw-semibold">Tu alacena esta al dia</div>
+                        <small>No hay insumos agotados ni proximos a caducar.</small>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+</body>
+</html>

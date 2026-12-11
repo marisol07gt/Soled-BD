@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{fragments/base :: layout('Alacena e Insumos', ~{::section})}">
+<body>
+<section>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="brand-serif fw-bold mb-1">Alacena e Insumos</h2>
+            <p class="mb-0 small" style="color: var(--text-muted-warm);">
+                Organiza existencias, minimos de compra y fechas de caducidad de tu cafeteria.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/}" class="btn btn-soft px-3 py-2">
+                <i class="fas fa-arrow-left me-2"></i>Regresar
+            </a>
+            <button type="button" class="btn btn-espresso" onclick="abrirNuevoInsumo()">
+                <i class="fas fa-plus me-2"></i>Agregar Insumo
+            </button>
+        </div>
+    </div>
+
+    <!-- Barra de filtros minimalista -->
+    <div class="card-soled p-4 mb-4">
+        <form th:action="@{/productos}" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" style="color: var(--text-muted-warm);">Categoria</label>
+                <select name="categoria" class="form-select">
+                    <option value="">Todas las categorias</option>
+                    <option th:each="cat : ${categorias}" th:value="${cat}" th:text="${cat}"
+                            th:selected="${cat == categoriaSeleccionada}"></option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" style="color: var(--text-muted-warm);">Estado de Alerta</label>
+                <select name="alerta" class="form-select">
+                    <option value="">Todos los insumos</option>
+                    <option value="bajo" th:selected="${alertaSeleccionada == 'bajo'}">Faltan por comprar (Stock bajo)</option>
+                    <option value="caducar" th:selected="${alertaSeleccionada == 'caducar'}">Proximos a caducar (7 dias)</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" style="color: var(--text-muted-warm);">Ubicacion o Etiqueta</label>
+                <input type="text" name="ingrediente" class="form-control" placeholder="Ej. Refrigerador, Anaquel A"
+                       th:value="${ingredienteSeleccionado}">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-caramel w-100">
+                    <i class="fas fa-search me-1"></i>Buscar
+                </button>
+                <a th:href="@{/productos}" class="btn btn-soft px-3" title="Ver todo">
+                    <i class="fas fa-rotate-left"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabla limpia de Alacena -->
+    <div class="card-soled overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-soled mb-0">
+                <thead>
+                <tr>
+                    <th>Codigo</th>
+                    <th>Insumo y Presentacion</th>
+                    <th>Categoria</th>
+                    <th>Ubicacion / Notas</th>
+                    <th>Existencia</th>
+                    <th>Caducidad</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${productos}">
+                    <td><span class="fw-bold" style="color: var(--caramel);" th:text="${p.sku}"></span></td>
+                    <td>
+                        <div class="fw-bold" th:text="${p.nombre}"></div>
+                        <small style="color: var(--text-muted-warm);"
+                               th:text="${p.unidad} + ' · $' + ${#numbers.formatDecimal(p.precio, 1, 2)}"></small>
+                    </td>
+                    <td th:text="${p.categoria}"></td>
+                    <td>
+                        <span th:each="tag : ${p.ingredientes}"
+                              class="badge rounded-pill me-1 mb-1 fw-normal"
+                              style="background-color: #F4EFE6; color: var(--espresso);"
+                              th:text="${tag}"></span>
+                    </td>
+                    <td>
+                        <span class="fw-bold fs-6" th:text="${p.stock}"></span>
+                        <small style="color: var(--text-muted-warm);" th:text="' / min ' + ${p.stockMinimo}"></small>
+                    </td>
+                    <td th:text="${p.fechaCaducidad != null ? #temporals.format(p.fechaCaducidad, 'dd/MM/yyyy') : 'No aplica'}"></td>
+                    <td>
+                        <span th:if="${p.caducado}" class="badge-urgente">Caducado</span>
+                        <span th:if="${!p.caducado and p.proximoACaducar}" class="badge-urgente">Caduca pronto</span>
+                        <span th:if="${p.stockBajo}" class="badge-alerta">Por comprar</span>
+                        <span th:if="${!p.caducado and !p.proximoACaducar and !p.stockBajo}" class="badge-optimo">Optimo</span>
+                    </td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-sm btn-soft me-1"
+                                th:data-id="${p.id}"
+                                th:data-sku="${p.sku}"
+                                th:data-nombre="${p.nombre}"
+                                th:data-categoria="${p.categoria}"
+                                th:data-unidad="${p.unidad}"
+                                th:data-precio="${p.precio}"
+                                th:data-stock="${p.stock}"
+                                th:data-minimo="${p.stockMinimo}"
+                                th:data-caducidad="${p.fechaCaducidad}"
+                                th:data-tags="${#strings.listJoin(p.ingredientes, ', ')}"
+                                onclick="cargarEditar(this)">
+                            <i class="fas fa-pen"></i>
+                        </button>
+                        <form th:action="@{/productos/eliminar/{id}(id=${p.id})}" method="post" class="d-inline form-eliminar">
+                            <button type="submit" class="btn btn-sm border-0"
+                                    style="background: var(--rose-bg); color: var(--rose-text); border-radius: 10px;">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(productos)}">
+                    <td colspan="8" class="text-center py-5" style="color: var(--text-muted-warm);">
+                        No se encontraron insumos con los filtros seleccionados.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Agregar / Editar Insumo -->
+    <div class="modal fade" id="modalInsumo" tabindex="-1" data-bs-backdrop="false" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 22px; background-color: #FFFFFF;">
+                <form th:action="@{/productos/guardar}" method="post" id="formInsumo">
+                    <div class="modal-header border-0 p-4 pb-2">
+                        <h4 class="brand-serif fw-bold mb-0" id="modalTitulo">Nuevo Insumo en Alacena</h4>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <input type="hidden" name="id" id="prodId">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Codigo (ID)</label>
+                                <input type="text" name="sku" id="prodSku" class="form-control" placeholder="Ej. INS-011" required>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label small fw-semibold">Nombre del Insumo</label>
+                                <input type="text" name="nombre" id="prodNombre" class="form-control" placeholder="Ej. Harina de Trigo" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Categoria</label>
+                                <select name="categoria" id="prodCategoria" class="form-select" required>
+                                    <option th:each="cat : ${categorias}" th:value="${cat}" th:text="${cat}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Presentacion / Unidad</label>
+                                <input type="text" name="unidad" id="prodUnidad" class="form-control" placeholder="Ej. Bulto 5 kg, Caja 1 L" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Cantidad Actual</label>
+                                <input type="number" name="stock" id="prodStock" class="form-control" min="0" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Stock Minimo</label>
+                                <input type="number" name="stockMinimo" id="prodMinimo" class="form-control" min="1" value="3" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Costo Unitario ($)</label>
+                                <input type="number" step="0.01" name="precio" id="prodPrecio" class="form-control" min="0" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Fecha Caducidad</label>
+                                <input type="date" name="fechaCaducidad" id="prodCaducidad" class="form-control">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Ubicacion en Alacena y Notas (separadas por coma)</label>
+                                <input type="text" name="ingredientesTexto" id="prodTags" class="form-control"
+                                       placeholder="Ej. Anaquel Secos A1, Reposteria, Revisar semanal">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 p-4 pt-2 justify-content-between">
+                        <button type="button" class="btn btn-soft px-4" data-bs-dismiss="modal">
+                            <i class="fas fa-arrow-left me-2"></i>Regresar
+                        </button>
+                        <button type="submit" class="btn btn-espresso px-4">Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function abrirNuevoInsumo() {
+            document.getElementById('modalTitulo').innerText = 'Nuevo Insumo en Alacena';
+            document.getElementById('prodId').value = '';
+            document.getElementById('prodSku').value = '';
+            document.getElementById('prodNombre').value = '';
+            document.getElementById('prodUnidad').value = '';
+            document.getElementById('prodStock').value = '';
+            document.getElementById('prodMinimo').value = '3';
+            document.getElementById('prodPrecio').value = '';
+            document.getElementById('prodCaducidad').value = '';
+            document.getElementById('prodTags').value = '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalInsumo')).show();
+        }
+
+        function cargarEditar(btn) {
+            document.getElementById('modalTitulo').innerText = 'Editar Insumo';
+            document.getElementById('prodId').value = btn.dataset.id;
+            document.getElementById('prodSku').value = btn.dataset.sku;
+            document.getElementById('prodNombre').value = btn.dataset.nombre;
+            document.getElementById('prodCategoria').value = btn.dataset.categoria;
+            document.getElementById('prodUnidad').value = btn.dataset.unidad || '';
+            document.getElementById('prodStock').value = btn.dataset.stock;
+            document.getElementById('prodMinimo').value = btn.dataset.minimo || 3;
+            document.getElementById('prodPrecio').value = btn.dataset.precio;
+            document.getElementById('prodCaducidad').value = btn.dataset.caducidad || '';
+            document.getElementById('prodTags').value = btn.dataset.tags || '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalInsumo')).show();
+        }
+
+        document.querySelectorAll('.form-eliminar').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                Swal.fire({
+                    title: 'Eliminar insumo?',
+                    text: 'Se quitara permanentemente de tu alacena.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#2B1D16',
+                    cancelButtonColor: '#C67D53',
+                    confirmButtonText: 'Si, eliminar',
+                    cancelButtonText: 'Regresar'
+                }).then((res) => { if (res.isConfirmed) form.submit(); });
+            });
+        });
+    </script>
+
+</section>
+</body>
+</html>
